@@ -34,7 +34,9 @@ stm32f407-asm-course/
 │
 ├── examples/               ← examples from lectures/videos
 │   ├── mov_operations/
-│   └── add_sub_operations/
+│   ├── add_sub_operations/
+│   ├── memory_*/           ← five load/store examples
+│   └── array_*/            ← five array examples
 │
 ├── labs/                   ← student labs
 │   └── lab01_basic_operations/
