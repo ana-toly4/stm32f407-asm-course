@@ -47,7 +47,8 @@ stm32f407-asm-course/
 ├── labs/                   ← student labs
 │   ├── lab01_basic_operations/
 │   ├── lab02_memory_load_store/
-│   └── lab03_arrays/
+│   ├── lab03_arrays/
+│   └── lab04_signed_array_processing/
 │
 ├── docs/
 │   └── student-workflow.md  ← fork, review, submission, and course updates
@@ -66,9 +67,11 @@ stm32f407-asm-course/
 | 1 | Number systems, `MOV`, `ADD`, `SUB`, registers | [Practical Work 1](labs/lab01_basic_operations/README.md) |
 | 2 | RAM, data sizes, load/store, addressing modes | [Practical Work 2](labs/lab02_memory_load_store/README.md) |
 | 3 | Arrays, indexing, pointer iteration, optional `LDM/STM` | [Practical Work 3](labs/lab03_arrays/README.md) |
+| 4 | Signed byte arrays, conditional processing, loops | [Practical Work 4](labs/lab04_signed_array_processing/README.md) |
 
 Complete the labs in order. Labs 2 and 3 include complete guided examples in
 `examples/`, starter source files, variant tasks, and report requirements.
+Lab 4 combines these skills in seven conditional signed-array algorithms.
 
 ## Programming Examples
 
@@ -199,6 +202,7 @@ make PROJECT=examples/add_sub_operations
 make PROJECT=labs/lab01_basic_operations
 make PROJECT=labs/lab02_memory_load_store
 make PROJECT=labs/lab03_arrays
+make PROJECT=labs/lab04_signed_array_processing
 ```
 
 After each successful build, the selected project ELF is also copied to:
