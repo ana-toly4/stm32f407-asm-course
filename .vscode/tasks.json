@@ -65,7 +65,12 @@
         "examples/array_byte_read",
         "examples/array_pointer_iteration",
         "examples/array_block_transfer",
-
+        "examples/find_unsigned_max",
+        "examples/shift_multiply",
+        "examples/sum_signed_bytes",
+        "examples/arithmetic_expression",
+        "examples/find_signed_min",
+        "examples/division_repeated_subtraction"
       ],
       "default": "examples/mov_operations"
     }

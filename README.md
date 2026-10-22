@@ -36,7 +36,13 @@ stm32f407-asm-course/
 │   ├── mov_operations/
 │   ├── add_sub_operations/
 │   ├── memory_*/           ← five load/store examples
-│   └── array_*/            ← five array examples
+│   ├── array_*/            ← five array examples
+│   ├── find_unsigned_max/
+│   ├── shift_multiply/
+│   ├── sum_signed_bytes/
+│   ├── arithmetic_expression/
+│   ├── find_signed_min/
+│   └── division_repeated_subtraction/
 │
 ├── labs/                   ← student labs
 │   ├── lab01_basic_operations/
@@ -63,6 +69,21 @@ stm32f407-asm-course/
 
 Complete the labs in order. Labs 2 and 3 include complete guided examples in
 `examples/`, starter source files, variant tasks, and report requirements.
+
+## Programming Examples
+
+These examples build with the root Makefile using `make PROJECT=examples/<name>`
+and are available in the VS Code project picker. Comments in each source file
+explain the instructions and expected registers at the `stop` loop.
+
+| Example | Key instructions |
+|---|---|
+| [Unsigned array maximum](examples/find_unsigned_max/main.s) | `LDR, CMP, BHS` |
+| [Multiply with shifts](examples/shift_multiply/main.s) | `MOV, LSL` |
+| [Signed byte sum](examples/sum_signed_bytes/main.s) | `LDRSB, ADD` |
+| [Arithmetic expression](examples/arithmetic_expression/main.s) | `ADD with LSL, MLA, SUB, ASR` |
+| [Signed byte minimum](examples/find_signed_min/main.s) | `LDRSB, CMP, BGE` |
+| [Division by repeated subtraction](examples/division_repeated_subtraction/main.s) | `CMP, BLO, SUB, ADD, B` |
 
 ## Environment Setup
 
