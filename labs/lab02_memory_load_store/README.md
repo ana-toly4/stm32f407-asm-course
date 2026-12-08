@@ -266,3 +266,42 @@ Preserve these instructions. Include `screenshots/debug_registers.png` and
 Open a PR from `lab02` to `master` in your own fork and send the instructor its
 URL. Merge only after instructor approval, as described in the student workflow.
 Do not commit generated build files.
+
+
+## Student report
+
+Name: Балихін Анатолій
+GitHub username: ana-toly4
+Variant: 2
+
+### Guided Examples Observations
+1. **Example 1 (`memory_store`):** R0 holds the RAM address of `value`, R1 holds `42` (`0x2A`). `STR` writes 32 bits to memory, appearing as `2A 00 00 00` in little-endian byte view.
+2. **Example 2 (`memory_load_sizes`):** Word `0x12345678` is stored in RAM as `78 56 34 12` (lowest byte at the lowest address). `LDR` loads `0x12345678`, `LDRB` loads `0x00000078`, and `LDRH` loads `0x00005678` (zero-extended).
+3. **Example 3 (`memory_store_sizes`):** Byte and halfword stores update only target bytes while preserving others: `12 00 00 00` -> `12 34 00 00` -> `12 34 CD AB`, before `STR` overwrites all four bytes with `78 56 34 12`.
+4. **Example 4 (`memory_addressing`):** Offset `[r0, #4]` reads `20` without changing `R0`. Post-indexed `[r0], #4` reads `10` first, then increments `R0` by 4. Pre-indexed `[r0, #4]!` increments `R0` by 4 first, then reads `30`.
+5. **Example 5 (`memory_variables`):** Inputs `42` and `15` are stored to RAM (`A` and `B`), read back into `R1` and `R2`, added into `R3` (`57`), and stored into RAM at `C`.
+
+### Predictions & Memory Table (Variant 2: X = 52, Y = 18)
+* **A (52):** `0x00000034` -> Little-endian bytes: `34 00 00 00`
+* **B (18):** `0x00000012` -> Little-endian bytes: `12 00 00 00`
+* **C (52 + 18 = 70):** `0x00000046` -> Little-endian bytes: `46 00 00 00`
+
+| Object | Address | Expected word | Expected bytes, lowest address first | Observed word |
+|---|---|---|---|---|
+| A | 0x20000000 | 0x00000034 | 34 00 00 00 | 0x00000034 |
+| B | 0x20000004 | 0x00000012 | 12 00 00 00 | 0x00000012 |
+| C | 0x20000008 | 0x00000046 | 46 00 00 00 | 0x00000046 |
+
+### Screenshots
+![Debug Registers](screenshots/debug_registers.png)
+![Debug Memory](screenshots/debug_memory.png)
+
+### Theoretical Questions
+* **Address vs. Contents:** An address is a numeric identifier pointing to a specific byte location in memory (loaded via `ldr r0, =A`). Contents are the actual data stored at that memory location (accessed using square brackets like `ldr r1, [r0]`).
+* **Addressing Modes:**
+  * *Offset (`[r0, #4]`)* calculates the effective address using the base register plus an offset, leaving the base register unchanged.
+  * *Pre-indexed (`[r0, #4]!`)* updates the base register with the offset first, and then accesses memory at the new address.
+  * *Post-indexed (`[r0], #4`)* accesses memory at the original base address first, and then updates the base register with the offset afterward.
+
+### Conclusion
+In this lab, I learned how variables are allocated in RAM using `.space` and how ARM Cortex-M4 stores multi-byte words in little-endian format. By observing the Memory View and registers in the debugger, I confirmed that `STR` and `LDR` correctly transfer data between CPU registers and RAM addresses, matching my manual byte-order predictions.
