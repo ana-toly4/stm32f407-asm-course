@@ -616,3 +616,76 @@ Address feedback on `lab04` and merge only after `@ant112342` approves the curre
 work, following the student workflow. A push or merge alone does not count as
 lab acceptance. Do not commit `build/` or generated `.o`, `.elf`, `.bin`, or
 `.map` files.
+
+
+## Student report
+
+Name: Балихін Анатолій
+GitHub username: ana-toly4
+Variant: 2
+
+### Pseudocode
+```text
+negative_sum = 0
+positive_count = 0
+
+for each byte value in values[0..8]:
+    if value == 0:
+        skip
+    else if value < 0:
+        negative_sum += value
+    else:
+        positive_count += 1
+
+result = negative_sum + (positive_count << 3)
+```
+
+### Manual Trace & Final Array
+* **Initial array (decimal):** `[13, -10, 0, 14, -18, -9, 12, -19, 16]`
+* **Final array (decimal, unchanged):** `[13, -10, 0, 14, -18, -9, 12, -19, 16]`
+* **Final array (hex, increasing address order):** `0D F6 00 0E EE F7 0C ED 10`
+
+| Step | Offset |    Address   | Decimal | Hex byte | Sign-extended `R2` |    Decision   | `R3` (`negative_sum`) | `R4` (`positive_count`) |
+|  1   |   +0   | `0x20000000` | `13`    | `0x0D`   | `0x0000000D`       | `> 0` (count) | `0` (`0x00000000`)    |            `1`           |
+|  2   |   +1   | `0x20000001` | `-10`   | `0xF6`   | `0xFFFFFFF6`       | `< 0` (sum)   | `-10` (`0xFFFFFFF6`)  |            `1`          |
+|  3   |   +2   | `0x20000002` | `0`     | `0x00`   | `0x00000000`       | `== 0` (skip) | `-10` (`0xFFFFFFF6`)  |            `1`          |
+|  4   |   +3   | `0x20000003` | `14`    | `0x0E`   | `0x0000000E`       | `> 0` (count) | `-10` (`0xFFFFFFF6`)  |            `2`          |
+|  5   |   +4   | `0x20000004` | `-18`   | `0xEE`   | `0xFFFFFFEE`       | `< 0` (sum)   | `-28` (`0xFFFFFFE4`)  |            `2`          |
+|  6   |   +5   | `0x20000005` | `-9`    | `0xF7`   | `0xFFFFFFF7`       | `< 0` (sum)   | `-37` (`0xFFFFFFDB`)  |            `2`          |
+|  7   |   +6   | `0x20000006` | `12`    | `0x0C`   | `0x0000000C`       | `> 0` (count) | `-37` (`0xFFFFFFDB`)  |            `3`          |
+|  8   |   +7   | `0x20000007` | `-19`   | `0xED`   | `0xFFFFFFED`       | `< 0` (sum)   | `-56` (`0xFFFFFFC8`)  |            `3`          |
+|  9   |   +8   | `0x20000008` | `16`    | `0x10`   | `0x00000010`       | `> 0` (count) | `-56` (`0xFFFFFFC8`)  |            `4`          |
+
+* **Intermediate values after loop:** `negative_sum = -56` (`0xFFFFFFC8`), `positive_count = 4` (`0x00000004`).
+* **Final expression:** `result = -56 + 4 * 8 = -56 + 32 = -24` (`0xFFFFFFE8`).
+
+### Register Results
+
+| Register |               Meaning                   |   Expected value     |     Debugger value   |
+|    R0    | One byte past the array (`values + 9`)  | `0x20000009`         | `0x20000009`         |
+|    R1    | Remaining count                         | `0` (`0x00000000`)   | `0` (`0x00000000`)   |
+|    R2    | Last current signed value (`values[8]`) | `16` (`0x00000010`)  | `16` (`0x00000010`)  |
+|    R3    | Variant result (`-56 + 4 * 8`)          | `-24` (`0xFFFFFFE8`) | `-24` (`0xFFFFFFE8`) |
+|    R4    | Variant event count (`positive_count`)  | `4` (`0x00000004`)   | `4` (`0x00000004`)   |
+
+### Guided Examples Observations
+1. **Example 1 (`find_unsigned_max`):** Expected `R1 = 0xF0000000`, `R0 = 0`, `R2 = array + 20`; observed `R1 = 0xF0000000` (largest unsigned 32-bit value), `R0 = 0`, `R3 = 99`.
+2. **Example 2 (`shift_multiply`):** Expected `R0 = 17`, `R1 = 34`, `R2 = 68`; observed exact match (`17 * 2 = 34`, `34 * 2 = 68`), showing how each `LSL #1` doubles an integer.
+3. **Example 3 (`sum_signed_bytes`):** Expected `R3 = 8`; observed `R3 = 8` (`0x00000008`). At offset 1, `LDRSB` loads `0xF6` (-10) as `0xFFFFFFF6`, allowing accurate 32-bit two's-complement summation.
+4. **Example 4 (`arithmetic_expression`):** Expected `R0 = 210` (`0xD2`); observed `R0 = 210` (`0x000000D2`), demonstrating shifted addition (`LSL #3`), `MLA`, and integer division via `ASR #2`.
+5. **Example 5 (`find_signed_min`):** Expected `R3 = -19` (`0xFFFFFFED`); observed `R3 = 0xFFFFFFED`. On step 1 (`-10` vs `13`), `CMP r2, r3` sets `N != V`, so `BGE` is **not taken** and updates `R3` to `-10`; on step 2 (`9` vs `-10`), `N == V`, so `BGE` is **taken** and skips the update.
+6. **Example 6 (`division_repeated_subtraction`):** Expected quotient `R2 = 6`, remainder `R0 = 0`; observed `R2 = 6`, `R0 = 0`.
+
+### Answers to Questions
+1. **`LDRSB` vs. `LDRB` on `0xF6`:** `LDRSB` sign-extends bit 7 across bits 31:8, producing `0xFFFFFFF6` (`-10` in 32-bit two's complement). `LDRB` zero-extends the byte, producing `0x000000F6` (`+246`).
+2. **Signed branch operand order and unsigned hazard:** `CMP r2, #0` evaluates `R2 - 0`. Using `BLT` checks the signed condition `N != V` (`R2 < 0`), matching the operand order `R2` compared against `0`. An unsigned branch like `BLO` (`R2 < 0` unsigned) would never be taken because negative two's-complement values (such as `0xFFFFFFF6`) are greater than `0` when interpreted as unsigned integers.
+3. **Flag-setting instructions:** `CMP r2, #0` sets the `N`, `Z`, `C`, and `V` flags for both `BEQ` and `BLT`. `SUBS r1, r1, #1` sets the `Z` flag used by `BNE loop`.
+4. **Pointer increment, offsets, and loop iterations:** Each `.byte` element occupies 1 byte in byte-addressable memory, so `add r0, r0, #1` advances to the next element. The loop executes 9 times, reading offsets `+0` through `+8` (stopping before dereferencing `values + 9`). Variant 7 loads offset `+0` before the loop and iterates 8 times across offsets `+1..+8` because comparing adjacent pairs requires a valid previous element.
+5. **Variant logic, edge cases, and shift:** Negative elements (`R2 < 0`) are accumulated into `R3` (`-56`), positive elements (`R2 > 0`) increment `R4` (`4`), and `0` is skipped by `BEQ next_element` so it affects neither the sum nor the count. The multiplication `positive_count * 8` is implemented using logical left shift by 3 bits (`lsl #3`, since $2^3 = 8$) inside `add r3, r3, r4, lsl #3`, yielding `-56 + 32 = -24`.
+
+### Screenshots
+![Debug Registers](screenshots/debug_registers.png)
+![Debug Memory](screenshots/debug_memory.png)
+
+### Conclusion
+In this lab, I combined signed byte loading (`LDRSB`), signed conditional branches (`BEQ`, `BLT`), and bit shifts (`LSL #3`) to process an array of positive, negative, and zero values in one pass. Debugging at `stop` confirmed that the array remained unchanged in memory while `R3` equaled `-24` (`0xFFFFFFE8`) and `R4` equaled `4`, matching my manual trace.
