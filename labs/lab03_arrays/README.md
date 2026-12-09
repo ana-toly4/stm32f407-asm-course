@@ -254,3 +254,70 @@ show both arrays. Identify any optional work separately.
 Open a PR from `lab03` to `master` in your own fork and send the instructor its
 URL. Merge only after instructor approval, following the student workflow.
 Do not commit generated build files.
+
+
+## Student report
+
+Name: Балихін Анатолій
+GitHub username: ana-toly4
+Variant: 2
+
+### Algorithm Description & Initial Contents
+* **Initial `numbers`:** `[10, 20, 30, 40, 50]` (`0x0A, 0x14, 0x1E, 0x28, 0x32`)
+* **Initial `result`:** `[0, 0, 0, 0, 0]` (20 zero-initialized bytes reserved with `.space 20`)
+
+To reverse the five-element word array without loops, the program first loads the base RAM address of `numbers` into `R0` and the base address of `result` into `R1`. Each 32-bit word is then read from `numbers` starting at the highest byte offset (`+16` for `numbers[4]`) down to the lowest (`+0` for `numbers[0]`) using `LDR` instructions with immediate offsets. The loaded elements are preserved in separate temporary registers (`R2` through `R6`) and written sequentially into `result` from offset `+0` (`result[0]`) to `+16` (`result[4]`) using `STR`. Because reads target `numbers` and writes target a separate `result` buffer, all original source elements remain intact throughout execution.
+
+### Array Contents & Little-Endian Byte Order
+
+| Array | Initial contents | Expected final contents | Observed final contents |
+|---|---|---|---|
+| `numbers` | `[10, 20, 30, 40, 50]` | `[10, 20, 30, 40, 50]` | `[10, 20, 30, 40, 50]` |
+| `result` | `[0, 0, 0, 0, 0]` | `[50, 40, 30, 20, 10]` | `[50, 40, 30, 20, 10]` |
+
+* **Little-endian word representation example:** `numbers[0] = 10` (`0x0000000A`) is stored as `0A 00 00 00`, and `result[0] = 50` (`0x00000032`) is stored as `32 00 00 00` (least significant byte at the lowest address).
+
+### Address & Offset Table
+
+| Array / element | Index | Size (bytes) | Offset (bytes) | Actual address | Read / written / unchanged |
+|---|---:|---:|---:|---|---|
+| `numbers[0]` | 0 | 4 | 0 | `0x20000000` | Read (value unchanged) |
+| `numbers[1]` | 1 | 4 | 4 | `0x20000004` | Read (value unchanged) |
+| `numbers[2]` | 2 | 4 | 8 | `0x20000008` | Read (value unchanged) |
+| `numbers[3]` | 3 | 4 | 12 | `0x2000000C` | Read (value unchanged) |
+| `numbers[4]` | 4 | 4 | 16 | `0x20000010` | Read (value unchanged) |
+| `result[0]` | 0 | 4 | 0 | `0x20000014` | Written |
+| `result[1]` | 1 | 4 | 4 | `0x20000018` | Written |
+| `result[2]` | 2 | 4 | 8 | `0x2000001C` | Written |
+| `result[3]` | 3 | 4 | 12 | `0x20000020` | Written |
+| `result[4]` | 4 | 4 | 16 | `0x20000024` | Written |
+
+### Registers Summary
+
+| Register | Role | Expected value | Debugger value |
+|---|---|---|---|
+| `R0` | Base address of `numbers` | `0x20000000` | `0x20000000` |
+| `R1` | Base address of `result` | `0x20000014` | `0x20000014` |
+| `R2` | Holds `numbers[4]` transferred to `result[0]` | `50` (`0x00000032`) | `50` (`0x00000032`) |
+| `R3` | Holds `numbers[3]` transferred to `result[1]` | `40` (`0x00000028`) | `40` (`0x00000028`) |
+| `R4` | Holds `numbers[2]` transferred to `result[2]` | `30` (`0x0000001E`) | `30` (`0x0000001E`) |
+| `R5` | Holds `numbers[1]` transferred to `result[3]` | `20` (`0x00000014`) | `20` (`0x00000014`) |
+| `R6` | Holds `numbers[0]` transferred to `result[4]` | `10` (`0x0000000A`) | `10` (`0x0000000A`) |
+
+### Questions & Guided Examples Observations
+* **Why `LDR`/`STR` sizes are correct:** Both `numbers` and `result` consist of 32-bit unsigned words (`.word`, 4 bytes each). Using word-sized `LDR` and `STR` transfers all 32 bits of each element in a single aligned memory access without truncation or overwriting neighboring elements.
+* **Word vs. byte element offsets (Example 3 comparison):** ARM Cortex-M4 uses byte-addressable memory where each address corresponds to 1 byte (8 bits). A `.word` occupies 4 bytes, so consecutive elements advance by 4 bytes (`numbers[2]` is at offset `2 × 4 = 8`), whereas a `.byte` occupies 1 byte, so consecutive elements advance by 1 byte (`bytes[2]` is at offset `2 × 1 = 2`).
+* **Halfword offset calculation:** Each `.hword` element occupies 2 bytes (16 bits). Using zero-based indexing, element 3 of a halfword array has a byte offset of `3 × 2 = 6` bytes.
+* **Guided Examples Observations:**
+  1. *Example 1 (`array_word_read`):* `ldr r1, [r0, #8]` reads `numbers[2]` (`30`) using a byte offset of `2 × 4 = 8` without modifying `R0`.
+  2. *Example 2 (`array_word_write`):* `str r1, [r0, #12]` overwrites `numbers[3]` (`40` -> `42`) at byte offset `3 × 4 = 12`, leaving other elements intact.
+  3. *Example 3 (`array_byte_read`):* `ldrb r1, [r0, #2]` loads `bytes[2]` (`30`) at offset `2` and zero-extends the 8-bit value to 32 bits in `R1`.
+  4. *Example 4 (`array_pointer_iteration`):* Post-indexed `ldr rX, [r0], #4` reads the current word first and then increments `R0` by 4 bytes after each load (`base + 4`, `base + 8`, `base + 12`).
+
+### Screenshots
+![Debug Registers](screenshots/debug_registers.png)
+
+![Debug Memory](screenshots/debug_memory.png)
+
+### Conclusion
+In this practical work, I implemented reverse copying of a five-word array in ARM assembly using explicit offset-based `LDR` and `STR` instructions. Inspecting the registers and Memory View in the debugger confirmed that `numbers` remained unchanged at `0x20000000` (`[10, 20, 30, 40, 50]`), while `result` at `0x20000014` matched my predicted reversed values (`[50, 40, 30, 20, 10]`) in little-endian byte order.
