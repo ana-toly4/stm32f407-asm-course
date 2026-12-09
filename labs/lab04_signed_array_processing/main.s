@@ -11,11 +11,29 @@ values:
 .type main, %function
 .thumb_func
 main:
-    ldr r0, =values       @ R0 = pointer to the first signed byte
-    @ TODO: R0 = pointer, R1 = remaining count, R2 = current signed value.
-    @ TODO: Use LDRSB and the comparisons or parity test for your variant.
-    @ TODO: Calculate the final expression in R3; keep the count in R4.
-    nop
+    ldr r0, =values
+    mov r1, #9
+    mov r3, #0
+    mov r4, #0
+
+loop:
+    ldrsb r2, [r0]
+    cmp r2, #0
+    beq next_element
+    blt handle_negative
+
+    add r4, r4, #1
+    b next_element
+
+handle_negative:
+    add r3, r3, r2
+
+next_element:
+    add r0, r0, #1
+    subs r1, r1, #1
+    bne loop
+
+    add r3, r3, r4, lsl #3
 
 stop:
     nop
